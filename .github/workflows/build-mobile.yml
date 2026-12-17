@@ -35,25 +35,35 @@ jobs:
           npx @capacitor/assets generate --android --iconBackgroundColor '#090d16' --splashBackgroundColor '#090d16'
           npx cap sync android
 
-      - name: Build Debug APK
+      - name: Build Signed Release APK & Google Play AAB
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug
-          cp app/build/outputs/apk/debug/app-debug.apk ../FetihChat-Android.apk
+          keytool -genkeypair -v -keystore release.keystore -alias fetihchat -keyalg RSA -keysize 2048 -validity 10000 -storepass FetihChat2026! -keypass FetihChat2026! -dname "CN=FetihChat, O=FetihChat, C=TR"
+          ./gradlew assembleRelease bundleRelease \
+            -Pandroid.injected.signing.store.file=$(pwd)/release.keystore \
+            -Pandroid.injected.signing.store.password=FetihChat2026! \
+            -Pandroid.injected.signing.key.alias=fetihchat \
+            -Pandroid.injected.signing.key.password=FetihChat2026!
+          cp app/build/outputs/apk/release/app-release.apk ../FetihChat-Android.apk
+          cp app/build/outputs/bundle/release/app-release.aab ../FetihChat-GooglePlay.aab
 
-      - name: Upload Android APK Artifact
+      - name: Upload Android Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: FetihChat-Android-APK
-          path: FetihChat-Android.apk
+          name: FetihChat-Android-Release
+          path: |
+            FetihChat-Android.apk
+            FetihChat-GooglePlay.aab
 
-      - name: Publish Android APK to Release
+      - name: Publish Android APK & Google Play AAB to Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
           name: FetihChat Mobil (Son Sürüm)
-          files: FetihChat-Android.apk
+          files: |
+            FetihChat-Android.apk
+            FetihChat-GooglePlay.aab
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
