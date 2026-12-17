@@ -1,0 +1,41 @@
+{
+  "appId": "com.fetihchat.app",
+  "appName": "FetihChat",
+  "webDir": "www",
+  "server": {
+    "url": "https://fetihchat.com",
+    "cleartext": false,
+    "allowNavigation": [
+      "fetihchat.com",
+      "www.fetihchat.com",
+      "*.fetihchat.com"
+    ]
+  },
+  "android": {
+    "allowMixedContent": false,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": false,
+    "backgroundColor": "#090d16"
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "allowsLinkPreview": false,
+    "backgroundColor": "#090d16",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1600,
+      "launchAutoHide": true,
+      "backgroundColor": "#090d16",
+      "androidScaleType": "CENTER_CROP",
+      "showSpinner": true,
+      "spinnerColor": "#d4af37"
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#090d16",
+      "overlaysWebView": false
+    }
+  }
+}
