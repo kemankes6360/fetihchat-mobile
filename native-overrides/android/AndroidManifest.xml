@@ -23,11 +23,6 @@
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
 
-        <service
-            android:name="io.capawesome.capacitorjs.plugins.androidforegroundservice.AndroidForegroundService"
-            android:foregroundServiceType="microphone"
-            android:exported="false" />
-
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode"
             android:name=".MainActivity"
