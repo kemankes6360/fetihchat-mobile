@@ -1,0 +1,104 @@
+name: Build FetihChat Mobile (Android APK & iOS)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    name: Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Prepare PNG icon & splash from resources/icon.jpg
+        run: |
+          python3 -m pip install pillow
+          python3 -c "from PIL import Image; im=Image.open('resources/icon.jpg').convert('RGBA'); im.resize((1024,1024)).save('resources/icon.png'); bg=Image.new('RGBA',(2732,2732),(9,13,22,255)); ic=im.resize((720,720)); bg.paste(ic,((2732-720)//2,(2732-720)//2)); bg.save('resources/splash.png')"
+
+      - name: Install dependencies & add Android platform
+        run: |
+          npm install
+          npx cap add android
+          cp native-overrides/android/AndroidManifest.xml android/app/src/main/AndroidManifest.xml
+          npx @capacitor/assets generate --android --iconBackgroundColor '#090d16' --splashBackgroundColor '#090d16'
+          npx cap sync android
+
+      - name: Build Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../FetihChat-Android.apk
+
+      - name: Upload Android APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FetihChat-Android-APK
+          path: FetihChat-Android.apk
+
+      - name: Publish Android APK to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: FetihChat Mobil (Son Sürüm)
+          files: FetihChat-Android.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  build-ios:
+    name: iOS Archive (Unsigned IPA)
+    runs-on: macos-14
+    needs: build-android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Prepare PNG icon & splash from resources/icon.jpg
+        run: |
+          python3 -m pip install pillow
+          python3 -c "from PIL import Image; im=Image.open('resources/icon.jpg').convert('RGBA'); im.resize((1024,1024)).save('resources/icon.png'); bg=Image.new('RGBA',(2732,2732),(9,13,22,255)); ic=im.resize((720,720)); bg.paste(ic,((2732-720)//2,(2732-720)//2)); bg.save('resources/splash.png')"
+
+      - name: Install dependencies & add iOS platform
+        run: |
+          npm install
+          npx cap add ios
+          cp native-overrides/ios/Info.plist ios/App/App/Info.plist
+          npx @capacitor/assets generate --ios --iconBackgroundColor '#090d16' --splashBackgroundColor '#090d16'
+          npx cap sync ios
+
+      - name: Build unsigned iOS IPA
+        run: |
+          cd ios/App
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos CODE_SIGNING_ALLOWED=NO build
+          mkdir -p Payload
+          cp -r ~/Library/Developer/Xcode/DerivedData/*/Build/Products/Release-iphoneos/App.app Payload/
+          zip -r ../../FetihChat-iOS-unsigned.ipa Payload
+
+      - name: Upload iOS IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FetihChat-iOS-IPA
+          path: FetihChat-iOS-unsigned.ipa
+
+      - name: Publish iOS IPA to Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: FetihChat Mobil (Son Sürüm)
+          files: FetihChat-iOS-unsigned.ipa
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
